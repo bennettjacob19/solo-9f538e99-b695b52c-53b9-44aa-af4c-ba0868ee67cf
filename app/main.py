@@ -57,15 +57,20 @@ app = FastAPI(
     version=__version__,
     description=(
         "为 Linux 压测机提供内置 CPU 基准的提交与整核调度。\n\n"
-        "**调度规则**\n"
+        "**调度规则（掩码动态生效）**\n"
         "- 作业提交 `duration_seconds`（运行秒数）与 `physical_cores`（所需物理核数）。\n"
-        "- 一份作业只领取**同一个 NUMA 节点**上的空闲**整核**（同核的全部在线逻辑 CPU）。\n"
-        "- 同核的在线逻辑 CPU 必须全部位于服务进程亲和掩码内，否则该核不可分配；"
-        "请求数超过任一 NUMA 节点可凑整核数时，作业以 `failed` 返回拒绝原因。\n"
-        "- 调度器先绑核并回读校验，成功后才打开启动闸门派发跑分。\n"
-        "- 启动中可取消；取消受理后即使绑核就绪也不会开跑。\n"
-        "- 取消 / 绑核失败后，等待子进程退出并回收才释放核；"
-        "资源释放后调度器立即唤醒，其他有足够空核的作业照常启动。\n\n"
+        "- 作业按**服务进程当前亲和掩码**领核：同一物理核的全部在线逻辑 CPU 都必须在掩码内，"
+        "且一份作业只领取**同一个 NUMA 节点**上的空闲整核。\n"
+        "- 服务每个调度扫描周期、每次 `/topology` 查询与**开跑前**都会重新读取掩码"
+        "（`os.sched_getaffinity`）；用 `taskset -cp <掩码> <服务PID>` 运行时缩窄/恢复掩码立即生效。\n"
+        "- 开跑前复核发现已领整核不合格时，中止本次启动，等子进程退出并回收、释放旧租约后，"
+        "**同一作业按当前掩码重新派工**（事件 `mask_check_failed` → `child_reaped` → "
+        "`cores_released` → `mask_redispatch_queued` → 新的 `cores_allocated`）。\n"
+        "- 某节点凑得齐整核但眼下没有足够空核时作业继续排队；所有节点都凑不齐所需整核时，"
+        "作业以 `failed` 返回并说明各节点当前可凑整核数。\n"
+        "- 已开跑（已开闸）的作业可以跑完；它占用的核即使被移出掩码再加回来，"
+        "也要等子进程退出并回收后才能被其他作业复用；其他能领齐空核的作业照常开跑。\n"
+        "- 调度器先绑核并回读校验，成功且掩码复核通过后才打开启动闸门派发跑分；启动中可取消。\n\n"
         "作业接口同时挂在 `/jobs...` 与 `/api/jobs...` 下，拓扑为 `/topology` 与 `/api/topology`。"
     ),
     lifespan=lifespan,
@@ -103,6 +108,7 @@ jobs_router = APIRouter(tags=["jobs"])
 
 @system_router.get("/health", summary="健康检查")
 async def health() -> dict:
+    manager.refresh_current_mask()
     active, queued = manager.counts()
     return {
         "status": "ok",
@@ -111,7 +117,8 @@ async def health() -> dict:
         "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "active_jobs": active,
         "queued_jobs": queued,
-        "eligible_whole_cores": manager.topology.eligible_core_total,
+        "eligible_whole_cores": manager.allocator.eligible_total,
+        "service_affinity_cpus": sorted(manager.allocator.affinity),
     }
 
 

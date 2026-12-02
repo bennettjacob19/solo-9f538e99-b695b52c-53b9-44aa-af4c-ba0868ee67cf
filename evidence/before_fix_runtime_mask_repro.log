@@ -1,0 +1,85 @@
+=== BEFORE-FIX REPRODUCTION: runtime taskset narrowing is ignored ===
+date: 2026-12-02T02:03:58Z
+host: 7.0.0-31-generic ; cpus online: 0-11
+
+--- Scenario A: service started with full mask 0-11 (port 8020, pid 230) ---
+$ taskset -cp 4-11 230
+pid 230's current affinity list: 0-11
+pid 230's new affinity list: 4-11
+
+GET /api/topology AFTER narrowing (stale cached topology):
+service_affinity_cpus = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+eligible_whole_core_total = 6
+
+POST /jobs {duration 1.5, cores 1} -> job 9bea18e6d726
+{
+  "id": "9bea18e6d726",
+  "state": "succeeded",
+  "bound_cpus": [
+    0,
+    1
+  ],
+  "allocated_cores": [
+    {
+      "numa_node": 0,
+      "package_id": 0,
+      "core_id": 0,
+      "logical_cpus": [
+        0,
+        1
+      ]
+    }
+  ],
+  "ops_per_second": 25394.989,
+  "events": [
+    "accepted",
+    "cores_allocated",
+    "child_spawning",
+    "child_spawned",
+    "affinity_bound",
+    "start_gate_opened",
+    "benchmark_running",
+    "benchmark_finished",
+    "terminal",
+    "child_reaped",
+    "cores_released"
+  ]
+}
+
+--- Scenario B: narrow DURING post-bind/pre-GO window (port 8021, gate delay 600ms, pid 281) ---
+job 8e9d1ef4460e reached affinity_bound; taskset -cp 4-11 281 during gate window
+{
+  "id": "8e9d1ef4460e",
+  "state": "succeeded",
+  "bound_cpus": [
+    0,
+    1
+  ],
+  "ops_per_second": 25433.586,
+  "events": [
+    "accepted",
+    "cores_allocated",
+    "child_spawning",
+    "child_spawned",
+    "affinity_bound",
+    "start_gate_opened",
+    "benchmark_running",
+    "benchmark_finished",
+    "terminal",
+    "child_reaped",
+    "cores_released"
+  ]
+}
+
+Kernel probe (/tmp/mask_probe/probe_mask.py) proved the mechanism:
+parent narrowed to {0,1}; parent sched_setaffinity(child, {4,5}) -> OK readback [4,5]
+
+=== kernel probe actual output (python3 -I /tmp/mask_probe/probe_mask.py) ===
+parent initial mask: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+parent narrowed mask: [0, 1]
+child inherited mask: [0, 1]
+child self-widen to {4,5} OK -> [4, 5]
+child exit status: 0
+PARENT set child2 affinity {4,5} OK; readback: [4, 5]
+child2 final mask=[4, 5]
+

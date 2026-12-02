@@ -1,0 +1,537 @@
+INFO:     Started server process [803]
+INFO:     Waiting for application startup.
+2026-12-02 02:18:19,422 INFO cpu_sched.manager: scheduler started: online=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] affinity=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] eligible_whole_cores=6 nodes={0: 6}
+2026-12-02 02:18:19,422 INFO cpu_sched: CPU core scheduler ready; docs at /docs
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8030 (Press CTRL+C to quit)
+INFO:     127.0.0.1:32782 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32794 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32796 - "GET /api/topology HTTP/1.1" 200 OK
+2026-12-02 02:18:19,627 INFO cpu_sched.manager: job=520f5ea01d10 accepted {'duration_seconds': 3.0, 'physical_cores': 1, 'name': 'dyn-S1-narrow-before-go'}
+2026-12-02 02:18:19,627 INFO cpu_sched: accepted job=520f5ea01d10 duration=3.0 cores=1 client=127.0.0.1
+INFO:     127.0.0.1:32800 - "POST /jobs HTTP/1.1" 201 Created
+2026-12-02 02:18:19,627 INFO cpu_sched.manager: job=520f5ea01d10 cores_allocated {'numa_node': 0, 'cores': [{'numa_node': 0, 'package_id': 0, 'core_id': 0, 'logical_cpus': [0, 1]}], 'bound_cpus': [0, 1]}
+2026-12-02 02:18:19,627 INFO cpu_sched.manager: job=520f5ea01d10 child_spawning {'command': ['/workspace/.venv/bin/python', '-m', 'app.bench_worker', '--duration', '3', '--cpus', '0,1'], 'cwd': '/workspace'}
+INFO:     127.0.0.1:32808 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+2026-12-02 02:18:19,640 INFO cpu_sched.manager: job=520f5ea01d10 child_spawned {'pid': 816}
+2026-12-02 02:18:19,640 INFO cpu_sched.manager: job=520f5ea01d10 affinity_bound {'pid': 816, 'bound_cpus': [0, 1], 'verified': True}
+INFO:     127.0.0.1:32818 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32824 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32840 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42276 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42284 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42294 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+2026-12-02 02:18:19,878 INFO cpu_sched.manager: affinity mask changed: mask=[2, 3, 4, 5, 6, 7, 8, 9, 10, 11] counts={0: 5} became_ineligible=[(0, 0, 0)] became_eligible=[] occupied=[(0, 0, 0)]
+INFO:     127.0.0.1:42304 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42320 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42332 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+2026-12-02 02:18:20,041 INFO cpu_sched.manager: job=520f5ea01d10 mask_check_failed {'current_service_affinity': [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 'lease_numa_node': 0, 'leased_bound_cpus': [0, 1], 'invalid_cores': [{'numa_node': 0, 'package_id': 0, 'core_id': 0, 'logical_cpus': [0, 1], 'missing_from_current_mask': [0, 1], 'not_online': []}], 'mask_change': {'eligible_counts': {0: 5}, 'became_eligible': [], 'became_ineligible': []}, 'next_action': 'abort_launch -> kill/reap child -> release lease -> requeue same job -> redispatch by current mask'}
+2026-12-02 02:18:20,041 WARNING cpu_sched.manager: job=520f5ea01d10 pre-GO mask re-check failed for lease node=0 cpus=[0, 1]: [{'numa_node': 0, 'package_id': 0, 'core_id': 0, 'logical_cpus': [0, 1], 'missing_from_current_mask': [0, 1], 'not_online': []}]
+2026-12-02 02:18:20,044 INFO cpu_sched.manager: job=520f5ea01d10 child_reaped {'pid': 816, 'returncode': -15}
+2026-12-02 02:18:20,044 INFO cpu_sched.manager: job=520f5ea01d10 cores_released {'numa_node': 0, 'bound_cpus': [0, 1]}
+2026-12-02 02:18:20,044 INFO cpu_sched.manager: job=520f5ea01d10 mask_redispatch_queued {'current_service_affinity': [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 'reason': '开跑前掩码复核发现所领整核已不在当前亲和掩码内；本次启动已中止，子进程已退出并回收，旧租约已释放，同一作业按当前掩码重新派工'}
+2026-12-02 02:18:20,044 INFO cpu_sched.manager: job=520f5ea01d10 cores_allocated {'numa_node': 0, 'cores': [{'numa_node': 0, 'package_id': 0, 'core_id': 1, 'logical_cpus': [2, 3]}], 'bound_cpus': [2, 3]}
+2026-12-02 02:18:20,044 INFO cpu_sched.manager: job=520f5ea01d10 child_spawning {'command': ['/workspace/.venv/bin/python', '-m', 'app.bench_worker', '--duration', '3', '--cpus', '2,3'], 'cwd': '/workspace'}
+2026-12-02 02:18:20,056 INFO cpu_sched.manager: job=520f5ea01d10 child_spawned {'pid': 819}
+2026-12-02 02:18:20,057 INFO cpu_sched.manager: job=520f5ea01d10 affinity_bound {'pid': 819, 'bound_cpus': [2, 3], 'verified': True}
+INFO:     127.0.0.1:42338 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42352 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42362 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42368 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42382 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42398 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42408 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42420 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+2026-12-02 02:18:20,457 INFO cpu_sched.manager: job=520f5ea01d10 start_gate_opened {'pid': 819}
+2026-12-02 02:18:20,457 INFO cpu_sched.manager: job=520f5ea01d10 benchmark_running {'bound_cpus': [2, 3], 'duration_seconds': 3.0}
+INFO:     127.0.0.1:42422 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42436 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42444 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42458 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42466 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42470 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42480 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42488 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42492 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42508 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42510 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42512 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42524 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42534 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42548 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42552 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42564 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42578 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42590 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42604 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42606 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42614 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42618 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42620 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42624 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42630 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42642 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42644 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42646 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42662 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42668 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42672 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42676 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42692 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42702 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42706 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42714 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42716 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42724 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42730 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42738 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42750 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42754 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42770 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42786 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42796 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42800 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42816 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42818 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42828 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42834 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42836 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42852 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42868 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42874 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42880 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42890 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42902 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+2026-12-02 02:18:23,471 INFO cpu_sched.manager: job=520f5ea01d10 benchmark_finished {'returncode': 0, 'ops_per_second': 25105.339, 'total_operations': 75449, 'elapsed_seconds': 3.005297, 'logical_cpus': [2, 3]}
+2026-12-02 02:18:23,471 INFO cpu_sched.manager: job=520f5ea01d10 terminal {'state': 'succeeded'}
+2026-12-02 02:18:23,472 INFO cpu_sched.manager: job=520f5ea01d10 child_reaped {'pid': 819, 'returncode': 0}
+2026-12-02 02:18:23,472 INFO cpu_sched.manager: job=520f5ea01d10 cores_released {'numa_node': 0, 'bound_cpus': [2, 3]}
+INFO:     127.0.0.1:42908 - "GET /jobs/520f5ea01d10 HTTP/1.1" 200 OK
+2026-12-02 02:18:24,034 INFO cpu_sched.manager: affinity mask changed: mask=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] counts={0: 6} became_ineligible=[] became_eligible=[(0, 0, 0)] occupied=[]
+INFO:     127.0.0.1:42918 - "GET /api/topology HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42920 - "GET /api/topology HTTP/1.1" 200 OK
+2026-12-02 02:18:24,038 INFO cpu_sched.manager: job=c2e5f205ca2d accepted {'duration_seconds': 20.0, 'physical_cores': 2, 'name': 'dyn-S2-holder-churn'}
+2026-12-02 02:18:24,038 INFO cpu_sched: accepted job=c2e5f205ca2d duration=20.0 cores=2 client=127.0.0.1
+INFO:     127.0.0.1:42930 - "POST /jobs HTTP/1.1" 201 Created
+2026-12-02 02:18:24,039 INFO cpu_sched.manager: job=c2e5f205ca2d cores_allocated {'numa_node': 0, 'cores': [{'numa_node': 0, 'package_id': 0, 'core_id': 0, 'logical_cpus': [0, 1]}, {'numa_node': 0, 'package_id': 0, 'core_id': 1, 'logical_cpus': [2, 3]}], 'bound_cpus': [0, 1, 2, 3]}
+2026-12-02 02:18:24,039 INFO cpu_sched.manager: job=c2e5f205ca2d child_spawning {'command': ['/workspace/.venv/bin/python', '-m', 'app.bench_worker', '--duration', '20', '--cpus', '0,1,2,3'], 'cwd': '/workspace'}
+INFO:     127.0.0.1:42942 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+2026-12-02 02:18:24,053 INFO cpu_sched.manager: job=c2e5f205ca2d child_spawned {'pid': 825}
+2026-12-02 02:18:24,053 INFO cpu_sched.manager: job=c2e5f205ca2d affinity_bound {'pid': 825, 'bound_cpus': [0, 1, 2, 3], 'verified': True}
+INFO:     127.0.0.1:42952 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42962 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42978 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42990 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43006 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43010 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43024 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43026 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43038 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43052 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43056 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43064 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43070 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43082 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43090 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43098 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43112 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43126 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43136 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43146 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43160 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43168 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43184 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43188 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43202 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43206 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43222 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43236 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43242 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43244 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43246 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43254 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+2026-12-02 02:18:24,453 INFO cpu_sched.manager: job=c2e5f205ca2d start_gate_opened {'pid': 825}
+2026-12-02 02:18:24,453 INFO cpu_sched.manager: job=c2e5f205ca2d benchmark_running {'bound_cpus': [0, 1, 2, 3], 'duration_seconds': 20.0}
+INFO:     127.0.0.1:43264 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+2026-12-02 02:18:24,468 INFO cpu_sched.manager: affinity mask changed: mask=[4, 5, 6, 7, 8, 9, 10, 11] counts={0: 4} became_ineligible=[(0, 0, 0), (0, 0, 1)] became_eligible=[] occupied=[(0, 0, 0), (0, 0, 1)]
+INFO:     127.0.0.1:43272 - "GET /api/topology HTTP/1.1" 200 OK
+2026-12-02 02:18:24,471 INFO cpu_sched.manager: job=e030ef4a4255 accepted {'duration_seconds': 4.0, 'physical_cores': 2, 'name': 'dyn-S2-other'}
+2026-12-02 02:18:24,471 INFO cpu_sched: accepted job=e030ef4a4255 duration=4.0 cores=2 client=127.0.0.1
+INFO:     127.0.0.1:43274 - "POST /jobs HTTP/1.1" 201 Created
+2026-12-02 02:18:24,471 INFO cpu_sched.manager: job=e030ef4a4255 cores_allocated {'numa_node': 0, 'cores': [{'numa_node': 0, 'package_id': 0, 'core_id': 2, 'logical_cpus': [4, 5]}, {'numa_node': 0, 'package_id': 0, 'core_id': 4, 'logical_cpus': [6, 7]}], 'bound_cpus': [4, 5, 6, 7]}
+2026-12-02 02:18:24,472 INFO cpu_sched.manager: job=e030ef4a4255 child_spawning {'command': ['/workspace/.venv/bin/python', '-m', 'app.bench_worker', '--duration', '4', '--cpus', '4,5,6,7'], 'cwd': '/workspace'}
+INFO:     127.0.0.1:43282 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+2026-12-02 02:18:24,487 INFO cpu_sched.manager: job=e030ef4a4255 child_spawned {'pid': 832}
+2026-12-02 02:18:24,487 INFO cpu_sched.manager: job=e030ef4a4255 affinity_bound {'pid': 832, 'bound_cpus': [4, 5, 6, 7], 'verified': True}
+INFO:     127.0.0.1:43286 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43294 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43298 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43300 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43302 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43318 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43322 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43330 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43334 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43340 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43356 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43360 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43374 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43378 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43382 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43392 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43408 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43424 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+2026-12-02 02:18:24,887 INFO cpu_sched.manager: job=e030ef4a4255 start_gate_opened {'pid': 832}
+2026-12-02 02:18:24,888 INFO cpu_sched.manager: job=e030ef4a4255 benchmark_running {'bound_cpus': [4, 5, 6, 7], 'duration_seconds': 4.0}
+INFO:     127.0.0.1:43432 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+2026-12-02 02:18:24,900 INFO cpu_sched.manager: job=bd335c899163 accepted {'duration_seconds': 1.5, 'physical_cores': 4, 'name': 'dyn-S2-waiter-all'}
+2026-12-02 02:18:24,901 INFO cpu_sched: accepted job=bd335c899163 duration=1.5 cores=4 client=127.0.0.1
+INFO:     127.0.0.1:43448 - "POST /jobs HTTP/1.1" 201 Created
+INFO:     127.0.0.1:43460 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43464 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43480 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43492 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43494 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43506 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43508 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43520 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43530 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43542 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43546 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43558 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43566 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43576 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43582 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43596 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43612 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43624 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43640 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43642 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43654 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43664 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43670 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43672 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43676 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43678 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43694 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43696 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43704 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43712 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43714 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43724 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43740 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43744 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43750 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43764 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43766 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43780 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43792 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43798 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43810 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43818 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43828 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43834 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43846 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43848 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43864 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43876 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43878 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43886 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+2026-12-02 02:18:28,903 INFO cpu_sched.manager: job=e030ef4a4255 benchmark_finished {'returncode': 0, 'ops_per_second': 13286.864, 'total_operations': 53238, 'elapsed_seconds': 4.006815, 'logical_cpus': [4, 5, 6, 7]}
+2026-12-02 02:18:28,904 INFO cpu_sched.manager: job=e030ef4a4255 terminal {'state': 'succeeded'}
+2026-12-02 02:18:28,904 INFO cpu_sched.manager: job=e030ef4a4255 child_reaped {'pid': 832, 'returncode': 0}
+2026-12-02 02:18:28,904 INFO cpu_sched.manager: job=e030ef4a4255 cores_released {'numa_node': 0, 'bound_cpus': [4, 5, 6, 7]}
+2026-12-02 02:18:28,975 INFO cpu_sched.manager: job=bd335c899163 cores_allocated {'numa_node': 0, 'cores': [{'numa_node': 0, 'package_id': 0, 'core_id': 2, 'logical_cpus': [4, 5]}, {'numa_node': 0, 'package_id': 0, 'core_id': 4, 'logical_cpus': [6, 7]}, {'numa_node': 0, 'package_id': 0, 'core_id': 5, 'logical_cpus': [8, 9]}, {'numa_node': 0, 'package_id': 0, 'core_id': 6, 'logical_cpus': [10, 11]}], 'bound_cpus': [4, 5, 6, 7, 8, 9, 10, 11]}
+2026-12-02 02:18:28,976 INFO cpu_sched.manager: job=bd335c899163 child_spawning {'command': ['/workspace/.venv/bin/python', '-m', 'app.bench_worker', '--duration', '1.5', '--cpus', '4,5,6,7,8,9,10,11'], 'cwd': '/workspace'}
+INFO:     127.0.0.1:43896 - "GET /jobs/e030ef4a4255 HTTP/1.1" 200 OK
+2026-12-02 02:18:28,988 INFO cpu_sched.manager: job=bd335c899163 child_spawned {'pid': 838}
+2026-12-02 02:18:28,989 INFO cpu_sched.manager: job=bd335c899163 affinity_bound {'pid': 838, 'bound_cpus': [4, 5, 6, 7, 8, 9, 10, 11], 'verified': True}
+INFO:     127.0.0.1:43906 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43910 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43918 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43924 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43934 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+2026-12-02 02:18:29,389 INFO cpu_sched.manager: job=bd335c899163 start_gate_opened {'pid': 838}
+2026-12-02 02:18:29,389 INFO cpu_sched.manager: job=bd335c899163 benchmark_running {'bound_cpus': [4, 5, 6, 7, 8, 9, 10, 11], 'duration_seconds': 1.5}
+INFO:     127.0.0.1:43938 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43954 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43966 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60350 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60352 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60358 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60364 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60376 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60382 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60396 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60398 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60408 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60422 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60432 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60448 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+2026-12-02 02:18:30,992 INFO cpu_sched.manager: job=bd335c899163 benchmark_finished {'returncode': 0, 'ops_per_second': 16648.193, 'total_operations': 26522, 'elapsed_seconds': 1.593086, 'logical_cpus': [4, 5, 6, 7, 8, 9, 10, 11]}
+2026-12-02 02:18:30,992 INFO cpu_sched.manager: job=bd335c899163 terminal {'state': 'succeeded'}
+2026-12-02 02:18:30,992 INFO cpu_sched.manager: job=bd335c899163 child_reaped {'pid': 838, 'returncode': 0}
+2026-12-02 02:18:30,992 INFO cpu_sched.manager: job=bd335c899163 cores_released {'numa_node': 0, 'bound_cpus': [4, 5, 6, 7, 8, 9, 10, 11]}
+INFO:     127.0.0.1:60462 - "GET /jobs/bd335c899163 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60478 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+2026-12-02 02:18:31,082 INFO cpu_sched.manager: affinity mask changed: mask=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] counts={0: 6} became_ineligible=[] became_eligible=[(0, 0, 0), (0, 0, 1)] occupied=[(0, 0, 0), (0, 0, 1)]
+INFO:     127.0.0.1:60494 - "GET /api/topology HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60498 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60502 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60518 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60532 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60544 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60548 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60558 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60564 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60572 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60586 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60596 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60610 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60618 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60624 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60632 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60644 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60650 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60654 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60670 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60684 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60698 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60700 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60716 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60730 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60738 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60752 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60766 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60772 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60788 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60792 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60794 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60796 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60804 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60816 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60826 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60840 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60846 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60850 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60862 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60876 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60878 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60892 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60902 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60910 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60914 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60922 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60938 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60950 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60958 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60962 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60976 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60984 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60994 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32770 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32772 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32780 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32786 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32802 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32812 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32824 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32830 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32846 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32860 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32862 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32868 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32870 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32874 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32878 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32886 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32894 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32896 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32902 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32910 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32918 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32922 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32930 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32944 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32958 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32966 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32970 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32984 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32990 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32992 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32996 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33000 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33008 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33020 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33028 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33034 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33048 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33050 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33052 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33060 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33062 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33072 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33082 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33092 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33102 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33104 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33120 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33132 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33148 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33150 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33158 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33174 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33190 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33194 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33202 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33212 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33226 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33236 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33242 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33258 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33272 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33288 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33298 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33310 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33314 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33326 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33330 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33346 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39188 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39204 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39210 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39214 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39222 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39228 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39234 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39250 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39258 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39274 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39288 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39296 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39308 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39322 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39330 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39336 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39348 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39358 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39370 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39384 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39396 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39410 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39412 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39422 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39424 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39432 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39436 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39446 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39452 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39466 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39478 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39492 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39498 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39514 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39526 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39540 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39554 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39566 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39580 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39586 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39590 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39592 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39608 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39620 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39622 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39638 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39644 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39652 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39660 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39674 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39676 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39684 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39694 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39704 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39718 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39728 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39738 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39746 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39756 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39772 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39774 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39786 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39802 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39808 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39812 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39820 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39836 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+2026-12-02 02:18:44,488 INFO cpu_sched.manager: job=c2e5f205ca2d benchmark_finished {'returncode': 0, 'ops_per_second': 22699.437, 'total_operations': 454531, 'elapsed_seconds': 20.023889, 'logical_cpus': [0, 1, 2, 3]}
+2026-12-02 02:18:44,488 INFO cpu_sched.manager: job=c2e5f205ca2d terminal {'state': 'succeeded'}
+2026-12-02 02:18:44,488 INFO cpu_sched.manager: job=c2e5f205ca2d child_reaped {'pid': 825, 'returncode': 0}
+2026-12-02 02:18:44,488 INFO cpu_sched.manager: job=c2e5f205ca2d cores_released {'numa_node': 0, 'bound_cpus': [0, 1, 2, 3]}
+INFO:     127.0.0.1:39842 - "GET /jobs/c2e5f205ca2d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39854 - "GET /api/topology HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39864 - "GET /api/topology HTTP/1.1" 200 OK
+2026-12-02 02:18:45,545 INFO cpu_sched.manager: affinity mask changed: mask=[0, 2, 4, 6, 8, 10] counts={0: 0} became_ineligible=[(0, 0, 0), (0, 0, 1), (0, 0, 2), (0, 0, 4), (0, 0, 5), (0, 0, 6)] became_eligible=[] occupied=[]
+INFO:     127.0.0.1:39870 - "GET /api/topology HTTP/1.1" 200 OK
+2026-12-02 02:18:45,547 INFO cpu_sched.manager: job=9610c4548edc accepted {'duration_seconds': 1.0, 'physical_cores': 1, 'name': 'dyn-S3-split'}
+2026-12-02 02:18:45,547 INFO cpu_sched: accepted job=9610c4548edc duration=1.0 cores=1 client=127.0.0.1
+INFO:     127.0.0.1:39872 - "POST /jobs HTTP/1.1" 201 Created
+2026-12-02 02:18:45,547 INFO cpu_sched.manager: job=9610c4548edc dispatch_rejected {'reason': '请求 1 个物理整核，但按服务进程当前亲和掩码 [0, 2, 4, 6, 8, 10] 重新核对后，各 NUMA 节点可凑出的整核数为 {0: 0}；没有任何同一 NUMA 节点能提供 1 个全部满足『同核的全部在线逻辑 CPU 均在当前亲和掩码内』的整核'}
+2026-12-02 02:18:45,548 INFO cpu_sched.manager: job=9610c4548edc terminal {'state': 'failed', 'reason': '请求 1 个物理整核，但按服务进程当前亲和掩码 [0, 2, 4, 6, 8, 10] 重新核对后，各 NUMA 节点可凑出的整核数为 {0: 0}；没有任何同一 NUMA 节点能提供 1 个全部满足『同核的全部在线逻辑 CPU 均在当前亲和掩码内』的整核'}
+INFO:     127.0.0.1:39884 - "GET /jobs/9610c4548edc HTTP/1.1" 200 OK
+2026-12-02 02:18:45,554 INFO cpu_sched.manager: affinity mask changed: mask=[0, 1] counts={0: 1} became_ineligible=[] became_eligible=[(0, 0, 0)] occupied=[]
+INFO:     127.0.0.1:39898 - "GET /api/topology HTTP/1.1" 200 OK
+2026-12-02 02:18:45,556 INFO cpu_sched.manager: job=69ffe410ee65 accepted {'duration_seconds': 1.0, 'physical_cores': 2, 'name': 'dyn-S3-one-core'}
+2026-12-02 02:18:45,556 INFO cpu_sched: accepted job=69ffe410ee65 duration=1.0 cores=2 client=127.0.0.1
+INFO:     127.0.0.1:39912 - "POST /jobs HTTP/1.1" 201 Created
+2026-12-02 02:18:45,557 INFO cpu_sched.manager: job=69ffe410ee65 dispatch_rejected {'reason': '请求 2 个物理整核，但按服务进程当前亲和掩码 [0, 1] 重新核对后，各 NUMA 节点可凑出的整核数为 {0: 1}；没有任何同一 NUMA 节点能提供 2 个全部满足『同核的全部在线逻辑 CPU 均在当前亲和掩码内』的整核'}
+2026-12-02 02:18:45,557 INFO cpu_sched.manager: job=69ffe410ee65 terminal {'state': 'failed', 'reason': '请求 2 个物理整核，但按服务进程当前亲和掩码 [0, 1] 重新核对后，各 NUMA 节点可凑出的整核数为 {0: 1}；没有任何同一 NUMA 节点能提供 2 个全部满足『同核的全部在线逻辑 CPU 均在当前亲和掩码内』的整核'}
+INFO:     127.0.0.1:39924 - "GET /jobs/69ffe410ee65 HTTP/1.1" 200 OK
+2026-12-02 02:18:45,564 INFO cpu_sched.manager: job=a636acbfae89 accepted {'duration_seconds': 1.0, 'physical_cores': 1, 'name': 'dyn-S3-restore-probe'}
+2026-12-02 02:18:45,564 INFO cpu_sched: accepted job=a636acbfae89 duration=1.0 cores=1 client=127.0.0.1
+INFO:     127.0.0.1:39928 - "POST /jobs HTTP/1.1" 201 Created
+2026-12-02 02:18:45,565 INFO cpu_sched.manager: affinity mask changed: mask=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] counts={0: 6} became_ineligible=[] became_eligible=[(0, 0, 1), (0, 0, 2), (0, 0, 4), (0, 0, 5), (0, 0, 6)] occupied=[]
+2026-12-02 02:18:45,565 INFO cpu_sched.manager: job=a636acbfae89 cores_allocated {'numa_node': 0, 'cores': [{'numa_node': 0, 'package_id': 0, 'core_id': 0, 'logical_cpus': [0, 1]}], 'bound_cpus': [0, 1]}
+2026-12-02 02:18:45,565 INFO cpu_sched.manager: job=a636acbfae89 child_spawning {'command': ['/workspace/.venv/bin/python', '-m', 'app.bench_worker', '--duration', '1', '--cpus', '0,1'], 'cwd': '/workspace'}
+INFO:     127.0.0.1:39936 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+2026-12-02 02:18:45,577 INFO cpu_sched.manager: job=a636acbfae89 child_spawned {'pid': 856}
+2026-12-02 02:18:45,578 INFO cpu_sched.manager: job=a636acbfae89 affinity_bound {'pid': 856, 'bound_cpus': [0, 1], 'verified': True}
+INFO:     127.0.0.1:39938 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39954 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39964 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39966 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39972 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39982 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39994 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+2026-12-02 02:18:45,978 INFO cpu_sched.manager: job=a636acbfae89 start_gate_opened {'pid': 856}
+2026-12-02 02:18:45,978 INFO cpu_sched.manager: job=a636acbfae89 benchmark_running {'bound_cpus': [0, 1], 'duration_seconds': 1.0}
+INFO:     127.0.0.1:39996 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40004 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40016 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40026 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40038 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40048 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40064 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40068 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40084 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40092 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40108 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40120 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40122 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40124 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40128 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40140 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40152 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40154 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40156 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40168 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+2026-12-02 02:18:46,995 INFO cpu_sched.manager: job=a636acbfae89 benchmark_finished {'returncode': 0, 'ops_per_second': 24845.521, 'total_operations': 24990, 'elapsed_seconds': 1.005815, 'logical_cpus': [0, 1]}
+2026-12-02 02:18:46,995 INFO cpu_sched.manager: job=a636acbfae89 terminal {'state': 'succeeded'}
+2026-12-02 02:18:46,995 INFO cpu_sched.manager: job=a636acbfae89 child_reaped {'pid': 856, 'returncode': 0}
+2026-12-02 02:18:46,995 INFO cpu_sched.manager: job=a636acbfae89 cores_released {'numa_node': 0, 'bound_cpus': [0, 1]}
+INFO:     127.0.0.1:40176 - "GET /jobs/a636acbfae89 HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [803]

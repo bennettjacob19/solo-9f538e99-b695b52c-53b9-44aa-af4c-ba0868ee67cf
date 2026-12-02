@@ -1,0 +1,24 @@
+test_refresh_recomputes_eligibility_but_keeps_occupancy (test_dynamic_mask.DynamicAllocatorMaskTests.test_refresh_recomputes_eligibility_but_keeps_occupancy) ... ok
+test_split_sibling_mask_has_zero_capacity_with_report (test_dynamic_mask.DynamicAllocatorMaskTests.test_split_sibling_mask_has_zero_capacity_with_report) ... ok
+test_held_core_removed_and_readded_not_reused_before_reap (test_dynamic_mask.HeldCoreMaskChurnTests.test_held_core_removed_and_readded_not_reused_before_reap) ... ok
+test_pre_go_mask_narrow_aborts_and_redispatches_same_job (test_dynamic_mask.MaskRedispatchE2ETests.test_pre_go_mask_narrow_aborts_and_redispatches_same_job) ... job=7f084ce39405 pre-GO mask re-check failed for lease node=0 cpus=[0, 1]: [{'numa_node': 0, 'package_id': 0, 'core_id': 0, 'logical_cpus': [0, 1], 'missing_from_current_mask': [0, 1], 'not_online': []}]
+ok
+test_scan_fails_job_when_live_mask_cannot_assemble (test_dynamic_mask.RuntimeScanMaskTests.test_scan_fails_job_when_live_mask_cannot_assemble) ... ok
+test_cancel_immediately_after_dispatch_releases_after_reap (test_scheduler_rules.SchedulerRulesTests.test_cancel_immediately_after_dispatch_releases_after_reap) ... ok
+test_cancel_while_running_settles_after_reap_and_release (test_scheduler_rules.SchedulerRulesTests.test_cancel_while_running_settles_after_reap_and_release)
+Regression: cancel winning the exit-vs-cancel wait while the child ... ok
+test_gate_checkpoint_observes_preset_cancel (test_scheduler_rules.SchedulerRulesTests.test_gate_checkpoint_observes_preset_cancel) ... ok
+test_oversize_request_is_rejected_at_scan (test_scheduler_rules.SchedulerRulesTests.test_oversize_request_is_rejected_at_scan) ... ok
+test_queued_cancel_settles_and_never_dispatches (test_scheduler_rules.SchedulerRulesTests.test_queued_cancel_settles_and_never_dispatches) ... ok
+test_ranges_and_lists (test_topology.ParseCpuListTests.test_ranges_and_lists) ... ok
+test_allocate_returns_none_when_only_busy (test_topology.TopologyDiscoveryTests.test_allocate_returns_none_when_only_busy) ... ok
+test_best_fit_picks_node_with_least_spare (test_topology.TopologyDiscoveryTests.test_best_fit_picks_node_with_least_spare) ... ok
+test_full_affinity_makes_all_six_whole_cores_eligible (test_topology.TopologyDiscoveryTests.test_full_affinity_makes_all_six_whole_cores_eligible) ... ok
+test_mask_covers_two_complete_cores (test_topology.TopologyDiscoveryTests.test_mask_covers_two_complete_cores) ... ok
+test_multi_numa_capacity_is_per_node (test_topology.TopologyDiscoveryTests.test_multi_numa_capacity_is_per_node) ... ok
+test_partial_sibling_mask_makes_no_whole_core_eligible (test_topology.TopologyDiscoveryTests.test_partial_sibling_mask_makes_no_whole_core_eligible) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 5.005s
+
+OK

@@ -1,0 +1,69 @@
+Dynamic-mask verification against http://127.0.0.1:8030 (server pid=803, python 3.11.2)
+health: {"status": "ok", "service": "cpu-whole-core-scheduler", "version": "1.0.0", "time": "2026-12-02T02:18:19+00:00", "active_jobs": 0, "queued_jobs": 0, "eligible_whole_cores": 6, "service_affinity_cpus": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}
+service pid 803 initial affinity: 0-11
+taskset: taskset from util-linux 2.38.1
+topology: online=0-11 affinity=0-11 eligible_total=6 nodes=[0]
+  NUMA0: physical_cores=6 eligible=6 free=6
+    - pkg0 core0 cpus=[0-1]
+    - pkg0 core1 cpus=[2-3]
+    - pkg0 core2 cpus=[4-5]
+    - pkg0 core4 cpus=[6-7]
+    - pkg0 core5 cpus=[8-9]
+    - pkg0 core6 cpus=[10-11]
+[PASS] 获取服务进程当前掩码与拓扑 — mask=0-11 online=12 cpus
+
+== S1. 开跑前用 taskset 缩窄掩码 -> 中止本次启动并为同一作业按当前掩码改派 ==
+[PASS] 初始掩码下至少有 2 个完整整核（可构造移出一个核的场景） — eligible=6 mask=0-11
+[PASS] S1 作业提交 201 — status=201
+[PASS] S1 已完成绑核与回读校验（affinity_bound） — state=starting events=['accepted', 'cores_allocated', 'child_spawning', 'child_spawned', 'affinity_bound']
+[PASS] S1 首次派工领到 1 个整核（其全部兄弟 CPU） — cores=[{'numa_node': 0, 'package_id': 0, 'core_id': 0, 'logical_cpus': [0, 1]}] bound=[0, 1]
+[PASS] 构造的新掩码仍包含至少 1 个完整整核且不含首次所领核 — M1=2-11 first=[0, 1]
+  >> taskset narrowed server pid=803: 0-11 -> 2-11
+[PASS] taskset 已把服务进程掩码改为 M1 并回读一致 — readback=2-11
+[PASS] S1 同一作业终态 succeeded（改派后跑通） — state=succeeded reason=None events=['accepted', 'cores_allocated', 'child_spawning', 'child_spawned', 'affinity_bound', 'mask_check_failed', 'child_reaped', 'cores_released', 'mask_redispatch_queued', 'cores_allocated', 'child_spawning', 'child_spawned', 'affinity_bound', 'start_gate_opened', 'benchmark_running', 'benchmark_finished', 'terminal', 'child_reaped', 'cores_released']
+[PASS] S1 改派作业 ops_per_second > 0 — ops/s=25105.339
+[PASS] S1 事件链含 mask_check_failed 与 mask_redispatch_queued — events=['accepted', 'cores_allocated', 'child_spawning', 'child_spawned', 'affinity_bound', 'mask_check_failed', 'child_reaped', 'cores_released', 'mask_redispatch_queued', 'cores_allocated', 'child_spawning', 'child_spawned', 'affinity_bound', 'start_gate_opened', 'benchmark_running', 'benchmark_finished', 'terminal', 'child_reaped', 'cores_released']
+[PASS] S1 共发生两次派工（首次中止 + 同作业改派） — cores_allocated count=2
+[PASS] S1 首次租约正是开跑前被移出掩码的核 — first_alloc=[0, 1] observed_at_bind=[0, 1]
+[PASS] S1 改派核全部位于新掩码 M1 内且为完整兄弟集合 — redispatch_bound=[2, 3] M1=2-11
+[PASS] S1 改派核与首次被撤回的核不相交 — first=[0, 1] second=[2, 3]
+[PASS] S1 作业最终 bound_cpus 等于改派租约且在 M1 内 — final_bound=[2, 3] M1=2-11
+[PASS] S1 mask_check_failed 明细记录当前掩码与缺失 CPU — {"current_service_affinity": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "lease_numa_node": 0, "leased_bound_cpus": [0, 1], "invalid_cores": [{"numa_node": 0, "package_id": 0, "core_id": 0, "logical_cpus": [0, 1], "missing_from_current_mask": [0, 1], "not_online": []}], "mask_change": {"eligible_counts": {"0": 5}, "became_eligible": [], "became_ineligible": []}, "next_action": "abort_launch -> kill/reap chi
+[PASS] S1 事件顺序：掩码复核失败→回收→释放→重新排队→新派工→开闸 — indices check=5 reap=6 rel=7 queue=8 alloc2=9 gate=13
+[PASS] S1 被中止的首次尝试未开闸，全程仅一次 start_gate_opened — gate_count=1
+[PASS] S1 结束后无残留 app.bench_worker 进程 — leftovers=[]
+[PASS] S1 后恢复初始掩码且拓扑视图即时反映 — topo_affinity=0-11
+
+== S2. 占核期间移出再恢复掩码：在跑作业跑完，占核回收前不可复用，其他作业照跑 ==
+[PASS] S2 开始前空闲整核恢复为初始可分配数 E0 — free=6 E0=6
+[PASS] S2 持有者作业提交 201 — status=201
+[PASS] S2 持有者已开跑并领到 2 个整核 — state=running bound=[0, 1, 2, 3] keys=[(0, 0, 0), (0, 0, 1)]
+  >> taskset removed holder cores from mask: now 4-11 (4 whole cores remain eligible)
+[PASS] S2 拓扑视图已反映移出持有者核后的掩码 — affinity=4-11
+[PASS] S2 移出掩码期间，其他 2 核作业 O 正常开跑且绑定在新掩码内 — state=running other_bound=[4, 5, 6, 7] holder=[0, 1, 2, 3] mask=4-11
+[PASS] S2 全量等待作业 W 提交 201（请求 4 核=当前掩码可凑容量） — status=201
+[PASS] S2 容量凑得齐但眼下空核不足时 W 采样到 queued 继续排队 — saw_queued=True（O 仍占 2 个整核时提交 W）
+[PASS] S2 其他作业 O 正常 succeeded 且 ops>0 — state=succeeded reason=None ops=13286.864 bound=[4, 5, 6, 7]
+[PASS] S2 W 在 O 释放后拿到当前掩码全部整核并 succeeded — state=succeeded bound=[4, 5, 6, 7, 8, 9, 10, 11] expected=4-11 reason=None
+[PASS] S2 W 与持有者 H 不相交（H 的核从未被复用） — holder=[0, 1, 2, 3] waiter=[4, 5, 6, 7, 8, 9, 10, 11]
+  >> taskset restored full mask 0-11 while holder state=running
+[PASS] S2 掩码恢复后拓扑即时回到全掩码 — affinity=0-11
+[PASS] S2 掩码加回时持有者 H 仍在运行；其 2 核未被提前复用（空闲整核 = E0-2） — free_total=4 expected=4 H_state=running
+[PASS] S2 持有者 H 贯穿掩码移出/恢复后正常 succeeded（已开跑作业可跑完） — state=succeeded reason=None
+[PASS] S2 持有者最终绑定仍是最初的整核集合（未受掩码变化影响） — final=[0, 1, 2, 3] original=[0, 1, 2, 3]
+[PASS] S2 持有者子进程回收、租约释放后空闲整核恢复为 E0 — free_total=6 E0=6
+[PASS] S2 结束后无残留 app.bench_worker 进程 — leftovers=[]
+
+== S3. 运行时掩码凑不齐所需整核 -> 作业 failed 并说明原因 ==
+[PASS] S3 分裂兄弟掩码（每核只放一个线程）已生效，eligible=0 — mask=0,2,4,6,8,10 eligible=0
+[PASS] S3 零整核掩码下 1 核作业终态 failed — status=201 state=failed
+[PASS] S3 失败原因说明当前掩码下各节点可凑整核数 {0: 0} — 请求 1 个物理整核，但按服务进程当前亲和掩码 [0, 2, 4, 6, 8, 10] 重新核对后，各 NUMA 节点可凑出的整核数为 {0: 0}；没有任何同一 NUMA 节点能提供 1 个全部满足『同核的全部在线逻辑 CPU 均在当前亲和掩码内』的整核
+[PASS] S3 被拒作业未绑定任何 CPU — bound=[]
+[PASS] S3 仅 1 个整核的掩码下申请 2 核 -> failed 且原因含 {0: 1} — state=failed reason=请求 2 个物理整核，但按服务进程当前亲和掩码 [0, 1] 重新核对后，各 NUMA 节点可凑出的整核数为 {0: 1}；没有任何同一 NUMA 节点能提供 2 个全部满足『同核的全部在线逻辑 CPU 均在当前亲和掩码内』的整核
+[PASS] S3 恢复全掩码后探针作业 succeeded（服务恢复正常派工） — state=succeeded ops=24845.521 bound=[0, 1] reason=None
+
+>> restored server mask to 0-11
+
+========================================================================
+DYNAMIC MASK VERIFY SUMMARY: 42 passed, 0 failed, elapsed 27.4s
+report written to /workspace/evidence/mask_redispatch_report.json

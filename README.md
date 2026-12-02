@@ -14,13 +14,16 @@
 | 提交运行秒数 + 所需物理核数 | `POST /api/jobs`（`app/models.py`） | e2e 全部用例 |
 | 查询状态、实际绑到的逻辑 CPU、ops/s 或失败原因 | `GET /api/jobs/{id}`（含 `events` 事件链） | e2e 断言字段 |
 | 一份作业只领同一 NUMA 节点的空闲整核 | `app/topology.py` `CoreAllocator.allocate` | 并发两作业 CPU/核集合不相交 |
-| 同核在线逻辑 CPU 必须全在服务进程亲和掩码内，凑不齐整核拒绝派工 | `discover_topology` 资格判定 + `capacity_exists` | `taskset` 0-3 与分裂掩码两组实测 |
-| 绑核成功才开跑 | `app/manager.py`：父进程 `sched_setaffinity(pid)` 并回读校验，子进程阻塞在 stdin 闸门，校验+取消检查后才写 `GO` | 事件链 `affinity_bound → start_gate_opened`；竞态测试 3/3 开闸前取消 |
+| 作业按**当前掩码**领核：同核全部在线逻辑 CPU 都须在掩码内；运行时 `taskset` 缩窄/恢复立即生效 | `CoreAllocator.refresh_mask` + `JobManager.refresh_current_mask`（每次扫描、`/topology`、开闸前重读 `sched_getaffinity`） | 真实 taskset **42/42**（`scripts/verify_dynamic_mask.py`）；新增 5 个单测 |
+| 开跑前再核对掩码；领到的核不合格则中止本次启动，等子进程退出回收后为**同一作业**按当前掩码重新派工 | `JobManager._lease_mask_revoked` + `_run_job` 的 `mask_revoked` 重排队；事件链 `mask_check_failed → child_reaped → cores_released → mask_redispatch_queued → cores_allocated` | S1：`[0,1]` 被移出后改派 `[2,3]` succeeded；单测 `test_pre_go_mask_narrow...` |
+| 有节点凑得齐整核、眼下没有足够空核 → 继续排队；各节点都凑不齐 → `failed` 并说明原因 | 扫描按当前掩码 `capacity_exists`/`capacity_report`；容量够而空闲不足留队列 | S2 采样到 W `queued` 后拿到 `4-11`；S3 分裂掩码 `{0: 0}`、单核申请 2 核 `{0: 1}` 均 failed |
+| 已开跑作业可跑完；占用核即使被移出再加回，回收前不可复用；其他能领齐空核的作业照跑 | 占用集合 `CoreAllocator.occupied` 与掩码资格解耦，`release` 仅在 reap 后调用；空闲按当前掩码实时计算 | S2：H 跑 20s 绑 `[0-3]` 贯穿 `4-11↔0-11`；恢复瞬间空闲=4（E0−2）；O 得 `[4-7]`、W 得 `[4-11]` |
+| 绑核成功才开跑 | `app/manager.py`：父进程 `sched_setaffinity(pid)` 并回读校验，子进程阻塞在 stdin 闸门，校验+取消检查+**开闸前掩码复核**后才写 `GO` | 事件链 `affinity_bound →（异常时 mask_check_failed）→ start_gate_opened`；竞态测试 3/3 开闸前取消 |
 | 启动中可取消；取消受理后即使绑核就绪也不再派发 | 取消标志/事件 + 开闸前检查点与可配置启动延迟 | 75/75 e2e，3/3 `cancel_before_gate` |
 | 取消/绑核失败后等子进程退出并回收才腾核 | `_reap_and_release`：SIGTERM→SIGKILL 进程组 → `proc.wait()` 回收 → `allocator.release` | 事件时间戳 `child_reaped ≤ cores_released` |
 | 有足够空核的其他作业照常启动 | 调度扫描队列时派发所有当前可容纳的作业，队头不阻塞；释放即唤醒 | 超售排队用例 Q2 采样到 `queued` 后启动 |
-| Docker Compose 启动，从 /docs 试跑 | `Dockerfile` + `docker-compose.yml`；`/docs` 与 Swagger 资源已 vendored，离线可用 | YAML/路由/原生等价运行验证（本沙箱无 Docker，见 §8） |
-| 交付前核对、自测并发分核与启动中取消、写明结果与未完成项 | `scripts/selftest.py`、`tests/`、`evidence/`、本文件 §7 | 单测 12/12；e2e 75/75 + 62/62 + 48/48 + 掩码边界 |
+| Docker Compose 启动，从 /docs 试跑 | `Dockerfile` + `docker-compose.yml`；`/docs` 与 Swagger 资源已 vendored，离线可用 | YAML 解析/配置逐项核对；同一 Python 3.11 + 锁定依赖 + 同一 uvicorn 命令原生验证；`/docs` 200、本地资源正常（本沙箱无 Docker，见 §8） |
+| 交付前核对、复测运行时缩窄与占核恢复掩码、写明结果与未完成项 | `scripts/selftest.py`、`scripts/verify_dynamic_mask.py`、`scripts/run_mask_redispatch_check.sh`、`tests/`、`evidence/`、本文件 §7 | 单测 **17/17**；旧 e2e 修复后 **75/75** + **65/65** 无回归；真实 taskset 动态掩码 **42/42** |
 
 ---
 
@@ -55,6 +58,26 @@ docker compose down
 
   当掩码只包含每个物理核的部分兄弟线程时，该核不可分配；
   请求核数超过任一 NUMA 节点可凑整核数时，作业会以 `failed` + 中文原因返回。
+
+- **服务启动后用 taskset 动态缩窄/恢复服务进程掩码也立即生效**（本次修复的核心）：
+  在宿主机上对容器的宿主 PID 执行（或在容器内对服务 PID 执行）：
+
+  ```bash
+  # compose 用了 init: true，容器 PID 1 是 tini；要用 docker top 找到
+  # uvicorn 服务进程在宿主机上的 PID（taskset 必须作用于服务进程本身）
+  SRV_PID=$(docker top cpu-core-scheduler -eo pid,args \
+      | awk '/uvicorn app\.main:app/ && !/awk/ {print $1; exit}')
+  taskset -cp 0-3 "$SRV_PID"     # 运行时缩窄到两个完整物理核；调度器下一次扫描/开闸前即按新掩码派工
+  taskset -cp 0-11 "$SRV_PID"    # 恢复；已被在跑作业占用的核仍需等其子进程回收后才能复用
+  curl -s http://localhost:8000/api/topology | python3 -m json.tool | grep -A2 service_affinity
+  ```
+
+  （也可在容器内对 uvicorn 自身 PID 执行 `taskset`，若镜像含 util-linux；
+  或用 `docker run --cpuset-cpus=...` 在容器/cgroup 层限定，服务同样按读到的掩码派工。）
+
+  缩窄瞬间已在 `starting`（已绑核未开闸）的作业会触发开闸前复核与
+  「中止→回收→同一作业按当前掩码改派」；已 `running` 的作业跑完不受影响。
+  完整真实 taskset 复测见 §7.8（`scripts/verify_dynamic_mask.py`，42/42）。
 
 ---
 
@@ -129,12 +152,21 @@ accepted → cores_allocated → child_spawning → child_spawned → affinity_b
 
 - 从 `/sys/devices/system/cpu/online`、`cpuN/topology/thread_siblings_list`、
   `physical_package_id`、`core_id` 与 `/sys/devices/system/node/nodeN/cpulist`
-  发现 **NUMA 节点 → 物理核 → 在线逻辑 CPU**。
-- 读取服务进程自身掩码 `os.sched_getaffinity(0)` 作为允许集合。
-- 一个物理核**可分配**当且仅当它的全部兄弟逻辑 CPU 都在线且都在掩码内；
+  发现 **NUMA 节点 → 物理核 → 在线逻辑 CPU**（物理结构只发现一次，稳定可缓存）。
+- 允许集合取服务进程**当前**掩码 `os.sched_getaffinity(0)`，并在以下时机重新读取、
+  用纯函数 `evaluate_eligibility()` 重新判定资格：
+  1. 每轮调度扫描 `JobManager._schedule_pending()`（兜底 tick 0.25 s，提交/释放也会唤醒）；
+  2. 每次 `GET /topology`、`GET /health`；
+  3. 每个作业**开闸前**的最后一次掩码复核（见 §4.3）。
+  因此服务启动后用 `taskset -cp <掩码> <服务PID>`（或调整容器 cpuset）缩窄/恢复掩码，
+  无需重启即生效。
+- 一个物理核**可分配**当且仅当它的全部兄弟逻辑 CPU 都在线且都在**当前**掩码内；
   否则进入 `ineligible_cores` 并附原因（例如
-  `同核兄弟线程 [6, 7] 不在服务进程亲和掩码 [0, 1, 2, 3] 内`）。
+  `同核兄弟线程 [0, 1] 不在服务进程当前亲和掩码 [2, 3, ..., 11] 内（taskset/cpuset 缩窄后该整核不可派工）`）。
 - 分配单位是整核租约 `CoreLease`：`bound_cpus` 为所分配各核兄弟线程的并集。
+- **占用与资格解耦**：`CoreAllocator.occupied` 记录已被作业租约占用的核键，
+  与掩码是否合格无关。掩码缩窄后，已在跑作业持有的核仍计占用；掩码恢复后，
+  只要租约未释放（子进程未回收），这些核仍不会被分配给其他作业。
 
 ### 4.2 分配策略（`CoreAllocator` + `JobManager._schedule_pending`）
 
@@ -142,12 +174,24 @@ accepted → cores_allocated → child_spawning → child_spawned → affinity_b
   按 `(空闲核数最少, 节点号最小)` 做 best-fit，核按 `(numa, package, core_id)`
   确定性排序取前 N 个。
 - 调度循环由「提交 / 终态释放 / 取消」事件与 0.25 s 兜底 tick 唤醒；
-  每次扫描按提交顺序遍历队列，**所有当前能容纳的作业都会派发**，
+  每次扫描先刷新当前掩码与资格，再按提交顺序遍历队列，**所有当前能容纳的作业都会派发**，
   队头作业核不够时留在队列，不阻塞后面更小的作业。
-- 区分两种“不够”：
-  - 请求数 > 任一节点的**可分配容量** → 作业直接 `failed`，
-    `failure_reason` 给出各节点可凑整核数（拒绝派工）；
-  - 容量够但**当前空闲**不够（其他作业占用）→ 保持 `queued`，等释放唤醒。
+- 区分两种“不够”（均按**当前掩码**计算）：
+  - 请求数 > 任一节点的**可分配容量**（当前掩码下能凑出的整核总数）→ 作业直接 `failed`，
+    `failure_reason` 给出当前掩码与各节点可凑整核数（拒绝派工）；
+  - 容量够但**当前空闲**不够（其他作业占用）→ 保持 `queued`，等释放/掩码变化唤醒。
+- **开跑前掩码撤回的改派闭环**：作业已领核、已绑核但尚未开闸时，若开闸前复核发现
+  租约整核已不在当前掩码内，执行路径为
+  `mask_check_failed`（记录当前掩码、缺失 CPU）→ 取消管道读取任务并返回 `mask_revoked`
+  → runner 的 `_reap_and_release` 对进程组 SIGTERM（必要时 SIGKILL）、`proc.wait()`
+  回收子进程（实测中止子进程 `returncode=-15`）→ `allocator.release` 归还旧租约、
+  记 `child_reaped`/`cores_released` → 同一 Job 回到 `queued` 并记
+  `mask_redispatch_queued` → 下一轮扫描按当前掩码重新领核、新建子进程尝试。
+  改派后若当前掩码下所有节点都凑不齐请求，作业在扫描处落 `failed` 并说明原因；
+  若只是空核不足则继续排队。作业 ID、名称与完整事件链在多次尝试间保持连续。
+- **已开闸的作业不受后续掩码变化影响**：GO 之后不再做掩码复核，子进程按已绑定的整核
+  跑完；其租约直到子进程退出回收才释放。即使它的核被移出掩码又加回来，
+  在 `cores_released` 之前分配器都不会把这些核给任何其他作业。
 
 ### 4.3 启动闸门与绑核协议（`app/manager.py` + `app/bench_worker.py`）
 
@@ -159,8 +203,10 @@ accepted → cores_allocated → child_spawning → child_spawned → affinity_b
    再 `os.sched_getaffinity(child_pid)` 回读，**必须与期望集合完全相等**；
    失败则向进程组发 SIGTERM 并按绑核失败处理。
 3. 子进程启动后阻塞在 `stdin.readline()`，**不执行任何基准代码**。
-4. 服务在开闸前再次检查取消标志（并支持 `JOB_STARTUP_GATE_DELAY_MS`
-   制造宽窗口用于确定性竞态自测）；未取消才写入 `GO\n`。
+4. 服务在开闸前依次做：取消标志检查（并支持 `JOB_STARTUP_GATE_DELAY_MS`
+   制造宽窗口用于确定性竞态自测）→ **重新读取服务当前掩码并复核租约整核仍全部合格**
+   （不合格则走 §4.2 的中止-回收-同作业改派闭环，绝不写 `GO`）；
+   全部通过后才写入 `GO\n`。
 5. 子进程收到 `GO` 后，为每个逻辑 CPU fork 一个 pinned 到该 CPU 的
    基准 worker（`app/benchmark.py`），跑满指定墙钟时长，聚合
    `BENCH_RESULT_JSON` 结果行到 stdout。
@@ -260,13 +306,16 @@ Linux 7.0.0-31-generic，Python 3.11.2，依赖锁定
 ### 7.1 自动化测试
 
 ```bash
-# 单元 / 调度规则测试（12 个，含合成 sysfs 多 NUMA、掩码资格、分配器、
-# 进程级开闸前取消、运行中取消回归）
+# 单元 / 调度规则测试（17 个：原 12 个 + tests/test_dynamic_mask.py 5 个
+# 动态掩码/改派/占核复用回归）
 .venv/bin/python -m unittest discover -s tests -v
 
-# 端到端自测（stdlib urllib，对任意已运行的服务）
+# 端到端自测（stdlib urllib，对任意已运行的服务；并发分核/排队/拒绝/取消竞态）
 .venv/bin/python scripts/selftest.py --base-url http://127.0.0.1:8000 \
     --cancel-iterations 3 --report evidence/selftest_final_report.json
+
+# 动态掩码修复的真实 taskset 复测（自动起服务 + 改掩码 + 42 项断言 + 出报告）
+bash scripts/run_mask_redispatch_check.sh
 
 # 一键原生验证（建 venv、装依赖、起 8010 带 250ms 闸门延迟、跑 e2e）
 bash scripts/run_native_selftest.sh
@@ -348,32 +397,117 @@ bash scripts/run_native_selftest.sh
 - `docker-compose.yml` 通过 YAML 解析，服务含 build（`.` / `Dockerfile`）、
   `8000:8000`、`init: true`、healthcheck、`stop_grace_period: 20s`；
   `Dockerfile` 基于 `python:3.11-slim-bookworm`，先装依赖再拷 `app/`
-  （含 vendored 静态资源），CMD 与本机验证所用 uvicorn 命令一致。
+  （含 vendored 静态资源），CMD 与本机验证所用 uvicorn 命令一致；
+  并用 `.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8040`
+  按镜像 `CMD` 原样启动验证：`/health` 200（含实时 `service_affinity_cpus`）、
+  `/docs` 200、`/openapi.json` 正常。
+
+### 7.8 运行时 taskset 掩码修复复测（本次修复的核心验收）
+
+**修复前缺陷复现**（证据 `evidence/before_fix_runtime_mask_repro.log`）：
+旧代码只在启动时发现一次拓扑/掩码，`taskset -cp 4-11 <服务PID>` 运行时缩窄后，
+`GET /topology` 仍报掩码 `0-11`、6 个合格整核；新作业 `9bea18e6d726` 仍被绑到
+已移出的 `[0,1]` 并 succeeded；在 600 ms 开闸窗口内缩窄掩码的作业
+`8e9d1ef4460e` 同样在 `[0,1]` 上跑完。内核探针
+（`/tmp/mask_probe/probe_mask.py`，输出已附在证据日志末尾）证明机理：
+裸机上父进程可用 `sched_setaffinity(child, …)` 把子进程钉到**父进程当前掩码之外**
+的在线 CPU 且回读一致，因此仅靠绑核回读无法发现掩码已变——必须由调度器按当前掩码
+重新判格并在开闸前复核。
+
+**修复后复测**（一键脚本：`bash scripts/run_mask_redispatch_check.sh`，
+它以 `JOB_STARTUP_GATE_DELAY_MS=400` 起服务于 127.0.0.1:8030、捕获服务 PID、
+运行 `scripts/verify_dynamic_mask.py` 用**真实 taskset** 改服务掩码并出报告）：
+
+- 结果：**42 项检查全部 PASS，退出码 0，耗时 27.4 s**
+  （`evidence/mask_redispatch_verify.log`、`evidence/mask_redispatch_report.json`、
+  服务日志 `evidence/mask_redispatch_server.log`）。
+- **S1 开跑前缩窄掩码（19 项）**：作业首次领 `core0=[0,1]` 并 `affinity_bound` 后，
+  在 400 ms 闸门窗口内 `taskset -cp 2-11 <pid>`；服务开闸前复核命中
+  `mask_check_failed`（明细 `current_service_affinity=[2..11]`、
+  `leased_bound_cpus=[0,1]`、`missing_from_current_mask=[0,1]`），
+  中止首次启动；服务日志确认中止子进程 `child_reaped returncode=-15`（SIGTERM），
+  随后 `cores_released → mask_redispatch_queued → 第二次 cores_allocated`，
+  同一作业改派到新掩码下确定性首选整核 `[2,3]`，仅一次 `start_gate_opened`，
+  终态 succeeded（ops/s≈25.4k），事件顺序索引
+  `check=5 < reap=6 ≤ rel=7 < queue=8 < alloc2=9 < gate=13`；无残留 worker；
+  恢复 `0-11` 后 `/topology` 即时反映。
+- **S2 占核时移出再恢复掩码（17 项）**：持有者 H 申请 2 核跑 20 s，领到
+  `[0,1,2,3]` 并进入 running；随即 `taskset -cp 4-11` 把 H 的核移出掩码
+  （剩 4 个合格整核）。其他作业 O（2 核，4 s）立即领到 `[4,5,6,7]` 并成功；
+  全量等待作业 W 申请 4 核（=当前掩码容量），因 O 占 2 核、仅剩 2 空核而
+  **采样到 `queued` 继续排队**，O 回收后 W 拿到全部 `[4..11]` 成功；
+  随后在 **H 仍为 running** 时 `taskset -cp 0-11` 恢复掩码，
+  `/topology` 显示空闲整核恰为 `4 = E0−2`（H 的 `[0..3]` 未被复用）；
+  H 最终在原始绑定 `[0,1,2,3]` 上跑满 20.02 s 成功，回收后空闲恢复 6；
+  O/W/H 与任何作业的核集合两两不相交，无残留 worker。
+- **S3 运行时凑不齐整核（6 项）**：`taskset -cp 0,2,4,6,8,10`（每核仅一个兄弟
+  线程）→ `eligible_whole_core_total=0`，1 核作业 `failed`，原因含
+  `各 NUMA 节点可凑出的整核数为 {0: 0}` 且未绑任何 CPU；
+  `taskset -cp 0-1` 后申请 2 核 → `failed`，原因含 `{0: 1}`；
+  恢复全掩码后探针作业 `[0,1]` succeeded。
+
+**自动化回归**：新增 `tests/test_dynamic_mask.py` 5 个用例
+（分配器掩码刷新/占用保持、分裂掩码容量报告、扫描按实时掩码拒绝、
+进程内真实子进程的开闸前撤回-同作业改派全链路与事件顺序、
+占核移出/恢复后回收前不可复用 + 回收后复用），全套件 **17/17 通过**
+（`evidence/postfix_unit_tests.log`）。修复后旧端到端自测无回归：
+端口 8000、250 ms 闸门延迟、3 轮取消 → **75/75 PASS**
+（`evidence/postfix_selftest_e2e_port8000.log` / `postfix_selftest_report.json`，
+含 `/docs` 与 vendored Swagger 资源检查）；
+默认零延迟时序、2 轮取消（端口 8011）→ **65/65 PASS**
+（`evidence/postfix_selftest_e2e_default_port8011.log`）。
+
+**在 Docker Compose 上复现同一复测**（目标机装有 Docker 时）：
+
+```bash
+docker compose up --build -d
+# init: true 时 State.Pid 是 tini；用 docker top 取 uvicorn 服务进程的宿主 PID
+SRV_PID=$(docker top cpu-core-scheduler -eo pid,args \
+    | awk '/uvicorn app\.main:app/ && !/awk/ {print $1; exit}')
+# 驱动自带真实 taskset 调用；可直接对 compose 的 8000 端口跑：
+.venv/bin/python scripts/verify_dynamic_mask.py \
+    --base-url http://127.0.0.1:8000 --server-pid "$SRV_PID" \
+    --report evidence/mask_redispatch_report.json
+# 注意 compose 默认 JOB_STARTUP_GATE_DELAY_MS=0，S1 的开闸前窗口极短；
+# 确定性复测可临时在 docker-compose.yml 的 environment 设 JOB_STARTUP_GATE_DELAY_MS=400
+# 并 docker compose up -d 重建后再跑（scripts/run_mask_redispatch_check.sh
+# 是原生等价的一键脚本，自带 400ms 窗口与服务启停）。
+```
 
 ---
 
 ## 8. 未完成项 / 限制
 
 1. **本构建沙箱没有 Docker / Compose / 容器 socket，也无 sudo**
-   （`command -v docker docker-compose podman …` 均无），
+   （`command -v docker docker-compose podman …` 均无，`/var/run/docker.sock` 不存在），
    因此**未能在本机实际执行 `docker compose up --build`**。
-   已用同一 Python 3.11、锁定依赖、同一条 uvicorn 启动命令做完整原生验证
-   （全部 e2e + 单测通过），并逐项核对了 Dockerfile/compose 配置。
-   在装有 Docker Compose 的压测机上按 §2 执行即可；
-   若该机构建时无公网，需为 pip 配置内网镜像或预置基础镜像/依赖缓存
-   （运行期仅依赖 fastapi、uvicorn、pydantic 三个包）。
+   已用同一 Python 3.11、锁定依赖、与镜像 `CMD` 完全相同的 uvicorn 启动方式做完整
+   原生验证：17/17 单测、修复后旧 e2e 75/75 与 65/65、以及**真实 `taskset`
+   动态掩码复测 42/42**（§7.8），并逐项核对了 Dockerfile/compose YAML 与入口。
+   在装有 Docker Compose 的压测机上按 §2 启动、按 §7.8 末尾命令对容器宿主 PID
+   复跑动态复测即可；若该机构建时无公网，需为 pip 配置内网镜像或预置基础镜像/
+   依赖缓存（运行期仅依赖 fastapi、uvicorn、pydantic 三个包）。
 2. 作业与事件仅存内存，服务重启后历史清空（定位为压测调度器；
    如需持久化可加 SQLite/落盘）。
 3. 单进程调度，不支持多 uvicorn worker / 多副本共享队列；
    compose 已固定单实例。
 4. 调度策略为单服务内 best-fit；多 NUMA 机器上未做更复杂的
    跨节点负载均衡或节点偏好（提交接口不选 NUMA，由调度器决定）；
-   实测机本身只有 1 个 NUMA 节点，多 NUMA 逻辑由合成 sysfs 单测覆盖。
+   实测机本身只有 1 个 NUMA 节点，多 NUMA 逻辑由合成 sysfs 单测覆盖；
+   动态掩码的多 NUMA 刷新逻辑复用同一纯函数，已被分配器级单测覆盖但未在
+   真实多 NUMA 硬件上跑 taskset e2e。
 5. 未加鉴权与 TLS，面向内网压测机；如需跨网段暴露应前置反代/网关。
 6. `/redoc` 仍引用 CDN（`/docs` 已完全本地化）；如需要可按同样方式 vendor
    redoc 资源。
-7. ops/s 是内置混合基准的相对指标，且本次实测受沙箱 2 核 cgroup 配额节流，
-   报告中的绝对值不能外推为压测机裸跑成绩。
+7. ops/s 是内置混合基准的相对指标，且本次实测受沙箱 cgroup `cpu.max`
+   约 2 CPU 配额节流，报告中的绝对值不能外推为压测机裸跑成绩。
+8. 开闸前掩码复核与写 `GO` 之间在同一事件循环线程上无 await，正常情况下是
+   原子检查点；极端情况下 OS 调度抢占可能留下微秒级 TOCTOU 窗口，按需求边界
+   （开闸即视为“已开跑”）此类作业允许跑完，不做二次撤回。
+9. 动态 taskset e2e 的 S1 确定性依赖测试专用的 `JOB_STARTUP_GATE_DELAY_MS=400`
+   窗口（`run_mask_redispatch_check.sh` 自动设置）；生产/compose 默认 `0`，
+   此时外部 taskset 仍会被下一次扫描与开闸前复核捕获，只是手工触发的竞态窗口
+   很短；进程内单测用可注入 mask provider + 250 ms 延迟覆盖了该竞态。
 
 ---
 
@@ -392,19 +526,28 @@ bash scripts/run_native_selftest.sh
 │   ├── main.py                # FastAPI 路由、lifespan、本地 /docs、静态资源
 │   ├── config.py              # 环境变量配置
 │   ├── models.py              # Pydantic 请求/响应模型（含字段别名）
-│   ├── topology.py            # sysfs 拓扑发现、整核资格、CoreAllocator/Lease
-│   ├── manager.py             # 作业状态机、调度扫描、启动闸门、取消/回收/腾核
+│   ├── topology.py            # sysfs 拓扑发现、当前掩码资格重算、动态 CoreAllocator/Lease
+│   ├── manager.py             # 作业状态机、动态掩码扫描、开闸前复核、撤回改派、取消/回收/腾核
 │   ├── benchmark.py           # 内置混合 CPU  workload（每逻辑 CPU 进程）
 │   ├── bench_worker.py        # 基准子进程入口（GO 闸门 + 聚合结果）
 │   └── static/swagger/        # vendored Swagger UI 5.20.1（离线 /docs）
 ├── scripts/
 │   ├── selftest.py            # stdlib 端到端自测（并发分核/排队/拒绝/取消竞态）
+│   ├── verify_dynamic_mask.py # 真实 taskset 动态掩码复测（S1 开闸前缩窄改派/S2 占核 churn/S3 凑不齐）
+│   ├── run_mask_redispatch_check.sh # 起服务（400ms 闸门窗口）并跑 verify_dynamic_mask.py
 │   └── run_native_selftest.sh # 无 Docker 时的一键原生验证
 ├── tests/
 │   ├── fake_sysfs.py          # 合成 sysfs 树构造器
 │   ├── test_topology.py       # 解析/资格/多 NUMA/分配器单测
-│   └── test_scheduler_rules.py# 队列取消、超额拒绝、开闸前/运行中取消回归
+│   ├── test_scheduler_rules.py# 队列取消、超额拒绝、开闸前/运行中取消回归
+│   └── test_dynamic_mask.py   # 动态掩码刷新、撤回-同作业改派、占核移出/恢复复用回归（5 例）
 └── evidence/                   # 实测日志、JSON 报告、API 演示实录
+    ├── before_fix_runtime_mask_repro.log      # 修复前 taskset 运行时缩窄仍绑移出 CPU 的复现
+    ├── mask_redispatch_verify.log / mask_redispatch_report.json / mask_redispatch_server.log
+    │                                          # 修复后真实 taskset 42/42 复测（§7.8）
+    ├── postfix_unit_tests.log                 # 修复后全套件 17/17
+    ├── postfix_selftest_e2e_port8000.log / postfix_selftest_report.json       # 75/75（250ms 取消竞态）
+    └── postfix_selftest_e2e_default_port8011.log / postfix_selftest_default_report.json # 65/65（默认时序）
 ```
 
 ## 10. 原生开发运行（无 Docker 时）

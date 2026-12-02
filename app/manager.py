@@ -14,11 +14,26 @@ that drives:
 
 Invariants enforced here:
 
+* The affinity mask is read live (``os.sched_getaffinity(0)``) on every
+  scheduler scan, every ``/topology`` query and immediately before opening a
+  job's start gate.  Whole-core eligibility is therefore always evaluated
+  against the *current* mask; a runtime ``taskset`` narrowing is honored.
 * A job is only ever assigned whole cores from ONE NUMA node, and only cores
-  whose full sibling set lies inside the service affinity mask.
+  whose full sibling set lies inside the current service affinity mask.
+* If the pre-GO mask re-check finds the leased cores no longer eligible, the
+  launch attempt is aborted (the gate is never opened), the child process
+  group is killed and the direct child is waited/reaped, the attempt lease is
+  released, and the SAME job is re-queued for a fresh dispatch against the
+  current mask.  If no node can assemble the requested whole cores under the
+  current mask, the job settles ``failed`` with an explicit reason; if a node
+  has capacity but not enough free cores, it keeps queueing.
+* A job that has already passed the gate runs to completion even if the mask
+  changes afterwards.  Its cores stay occupied until the child exits and is
+  reaped; cores removed from the mask and later restored are not reusable
+  before that release.
 * The benchmark is told to start (``GO``) only after ``sched_setaffinity``
-  succeeded and was read back equal to the requested mask, and after a final
-  cancellation check.
+  succeeded and was read back equal to the requested mask, after a final
+  cancellation check AND after the final mask re-validation.
 * Cancellation accepted while ``starting`` sets a flag/event; the gate is
   never opened afterwards (the startup delay loop and the post-bind checkpoint
   both observe it).
@@ -53,6 +68,13 @@ logger = logging.getLogger("cpu_sched.manager")
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 TERMINAL_STATES = {"succeeded", "cancelled", "failed"}
+
+# Outcomes of one launch attempt (_execute_job).  "completed" means the attempt
+# reached a normal terminal/cancel path (the runner finally reaps/releases and
+# settles as usual).  "mask_revoked" means the pre-GO mask re-check failed:
+# the attempt must be torn down and the same job re-dispatched.
+OUTCOME_COMPLETED = "completed"
+OUTCOME_MASK_REVOKED = "mask_revoked"
 
 
 class BindError(RuntimeError):
@@ -91,15 +113,56 @@ class Job:
 
 
 class JobManager:
-    def __init__(self, topology: Topology | None = None) -> None:
+    def __init__(
+        self,
+        topology: Topology | None = None,
+        mask_provider: Any | None = None,
+        startup_gate_delay_seconds: float | None = None,
+    ) -> None:
         self.topology = topology or discover_topology()
         self.allocator = CoreAllocator(self.topology)
+        # How the live service affinity mask is obtained.  Production reads
+        # this process's mask; tests inject a mutable provider to simulate a
+        # runtime taskset/cpuset change without touching the real process mask.
+        if mask_provider is not None:
+            self._mask_provider = mask_provider
+        elif topology is None:
+            self._mask_provider = lambda: frozenset(os.sched_getaffinity(0))
+        else:
+            # A synthetic/stated topology keeps its declared mask unless the
+            # caller supplies a dynamic provider (hermetic unit tests).
+            self._mask_provider = lambda: frozenset(self.topology.affinity_cpus)
+        self._gate_delay_override = startup_gate_delay_seconds
         self._jobs: dict[str, Job] = {}
         self._queue: list[str] = []
         self._wake = asyncio.Event()
         self._scheduler_task: asyncio.Task | None = None
         self._runner_tasks: set[asyncio.Task] = set()
         self._closing = False
+
+    # ------------------------------------------------------------------ mask
+    def refresh_current_mask(self) -> dict[str, Any]:
+        """Re-read the service process affinity and re-evaluate whole-core
+        eligibility.  Safe to call from the event-loop thread only (all
+        scheduler state lives there)."""
+        try:
+            mask = self._mask_provider()
+        except OSError:
+            logger.exception("读取服务进程当前亲和掩码失败，沿用上次掩码")
+            return self.allocator.last_mask_change or {}
+        change = self.allocator.refresh_mask(mask)
+        self.topology.affinity_cpus = self.allocator.affinity
+        if change.get("became_ineligible") or change.get("became_eligible"):
+            logger.info(
+                "affinity mask changed: mask=%s counts=%s became_ineligible=%s "
+                "became_eligible=%s occupied=%s",
+                change["affinity"],
+                change["eligible_counts"],
+                change["became_ineligible"],
+                change["became_eligible"],
+                change["occupied_keys"],
+            )
+        return change
 
     # ------------------------------------------------------------------ lifespan
     async def start(self) -> None:
@@ -147,6 +210,9 @@ class JobManager:
         return active, queued
 
     def topology_out(self) -> dict[str, Any]:
+        # Always report against the mask as it is RIGHT NOW (the scheduler
+        # tick also refreshes ~4x/s, but a direct query must be current).
+        self.refresh_current_mask()
         free = self.allocator.free_snapshot()
         nodes = []
         for node, cores in sorted(self.topology.nodes.items()):
@@ -154,17 +220,19 @@ class JobManager:
                 {
                     "numa_node": node,
                     "physical_cores": len(cores),
-                    "eligible_whole_cores": len(self.topology.eligible.get(node, [])),
+                    "eligible_whole_cores": len(
+                        self.allocator.eligible.get(node, [])
+                    ),
                     "free_whole_cores": len(free.get(node, [])),
                     "cores": [c.to_dict() for c in cores],
                 }
             )
         return {
             "online_cpus": sorted(self.topology.online_cpus),
-            "service_affinity_cpus": sorted(self.topology.affinity_cpus),
-            "eligible_whole_core_total": self.topology.eligible_core_total,
+            "service_affinity_cpus": sorted(self.allocator.affinity),
+            "eligible_whole_core_total": self.allocator.eligible_total,
             "nodes": nodes,
-            "ineligible_cores": self.topology.ineligible,
+            "ineligible_cores": self.allocator.ineligible,
         }
 
     def to_out(self, job: Job, include_events: bool = False) -> JobOut:
@@ -256,6 +324,9 @@ class JobManager:
 
     def _schedule_pending(self) -> None:
         """One scan of the queue; dispatch every job that currently fits."""
+        # Re-read the live mask before any capacity/allocation decision so a
+        # runtime taskset narrowing (or widening) is reflected in this scan.
+        self.refresh_current_mask()
         pending = list(self._queue)
         self._queue.clear()
         for job_id in pending:
@@ -297,8 +368,10 @@ class JobManager:
     # ------------------------------------------------------------------ runner
     async def _run_job(self, job_id: str) -> None:
         job = self._jobs[job_id]
+        mask_revoked = False
         try:
-            await self._execute_job(job)
+            outcome = await self._execute_job(job)
+            mask_revoked = outcome == OUTCOME_MASK_REVOKED
         except asyncio.CancelledError:
             job.add_event("runner_task_cancelled")
             raise
@@ -311,8 +384,35 @@ class JobManager:
                 job.add_event("terminal", {"state": "failed", "reason": job.failure_reason})
         finally:
             # THE release point: kill if needed, wait for the child to exit and
-            # be reaped, and only then return the cores to the pool.
-            await self._reap_and_release(job)
+            # be reaped, and only then return the cores to the pool.  For a
+            # mask-revoked attempt the settlement is deferred: this runner is
+            # about to re-queue the SAME job for a fresh dispatch.  A cancel
+            # accepted meanwhile is still settled as cancelled here.
+            await self._reap_and_release(job, defer_settlement=mask_revoked)
+            self._wake.set()
+
+        if mask_revoked and not job.cancel_requested and not self._closing:
+            # The revoked attempt's child is reaped and its lease released.
+            # Hand the same job back to the queue; the next scheduler scan
+            # refreshes the current mask and allocates a fresh whole-core
+            # lease (or fails it if no node can assemble the request).
+            job.lease = None
+            job.proc = None
+            job.pid = None
+            job.state = "queued"
+            job.finished_at = None
+            job.add_event(
+                "mask_redispatch_queued",
+                {
+                    "current_service_affinity": sorted(self.allocator.affinity),
+                    "reason": (
+                        "开跑前掩码复核发现所领整核已不在当前亲和掩码内；"
+                        "本次启动已中止，子进程已退出并回收，旧租约已释放，"
+                        "同一作业按当前掩码重新派工"
+                    ),
+                },
+            )
+            self._queue.append(job.id)
             self._wake.set()
 
     async def _execute_job(self, job: Job) -> None:
@@ -381,7 +481,27 @@ class JobManager:
                 "取消在启动阶段受理：绑核虽已就绪，开始闸门未开启，跑分未派发"
             )
             job.add_event("cancel_before_gate", {"bound_cpus": cpus})
-            return
+            return OUTCOME_COMPLETED
+
+        # ---- FINAL mask re-validation immediately before opening the gate ----
+        # The service mask may have been narrowed by an external taskset /
+        # cpuset change after this lease was allocated (and during the startup
+        # delay).  If the leased whole cores are no longer fully inside the
+        # current mask, do NOT start the run: abort this attempt and let
+        # _run_job's finally kill/reap/release, after which the same job is
+        # re-queued and dispatched against the current mask.
+        revoke_detail = self._lease_mask_revoked(job)
+        if revoke_detail is not None:
+            job.add_event("mask_check_failed", revoke_detail)
+            logger.warning(
+                "job=%s pre-GO mask re-check failed for lease node=%s cpus=%s: %s",
+                job.id, job.lease.numa_node, cpus, revoke_detail["invalid_cores"],
+            )
+            for drain_task in (stdout_task, stderr_task):
+                if not drain_task.done():
+                    drain_task.cancel()
+            await asyncio.gather(stdout_task, stderr_task, return_exceptions=True)
+            return OUTCOME_MASK_REVOKED
 
         # ---- open the gate: benchmark may start now ----
         try:
@@ -407,7 +527,7 @@ class JobManager:
             job.add_event("cancel_during_run", {"pid": proc.pid})
             # The finally block performs SIGTERM/SIGKILL + reap + release and
             # then settles job.state = cancelled.
-            return
+            return OUTCOME_COMPLETED
 
         stdout_text, stderr_text = await self._drain_outputs(stdout_task, stderr_task)
 
@@ -416,7 +536,7 @@ class JobManager:
             # terminal state, which the finally settles after reaping.
             job.failure_reason = job.failure_reason or "作业结束时刻取消已受理"
             job.add_event("cancel_after_exit_race", {"returncode": proc.returncode})
-            return
+            return OUTCOME_COMPLETED
 
         rc = proc.returncode
         if rc is not None and rc != 0:
@@ -426,7 +546,7 @@ class JobManager:
             job.finished_at = _now_iso()
             job.add_event("benchmark_exited", {"returncode": rc})
             job.add_event("terminal", {"state": "failed", "reason": reason})
-            return
+            return OUTCOME_COMPLETED
 
         result = self._parse_result_line(stdout_text)
         if result is None:
@@ -438,7 +558,7 @@ class JobManager:
             job.failure_reason = reason
             job.finished_at = _now_iso()
             job.add_event("terminal", {"state": "failed", "reason": reason})
-            return
+            return OUTCOME_COMPLETED
 
         job.result = result
         job.total_operations = int(result.get("total_operations") or 0)
@@ -460,13 +580,61 @@ class JobManager:
             },
         )
         job.add_event("terminal", {"state": "succeeded"})
+        return OUTCOME_COMPLETED
+
+    def _lease_mask_revoked(self, job: Job) -> dict[str, Any] | None:
+        """Re-read the live service mask and verify the leased whole cores are
+        still fully inside it.
+
+        Returns ``None`` when the lease remains valid; otherwise returns a
+        detail dict describing the stale/invalid cores (logged as a
+        ``mask_check_failed`` event and driving the abort-redispatch path).
+        """
+        assert job.lease is not None
+        change = self.refresh_current_mask()
+        if self.allocator.lease_is_current(job.lease):
+            return None
+        invalid: list[dict[str, Any]] = []
+        for core in job.lease.cores:
+            missing_mask = [
+                cpu for cpu in core.logical_cpus if cpu not in self.allocator.affinity
+            ]
+            not_online = [
+                cpu for cpu in core.logical_cpus if cpu not in self.topology.online_cpus
+            ]
+            if missing_mask or not_online:
+                invalid.append(
+                    {
+                        "numa_node": core.numa_node,
+                        "package_id": core.package_id,
+                        "core_id": core.core_id,
+                        "logical_cpus": list(core.logical_cpus),
+                        "missing_from_current_mask": missing_mask,
+                        "not_online": not_online,
+                    }
+                )
+        return {
+            "current_service_affinity": sorted(self.allocator.affinity),
+            "lease_numa_node": job.lease.numa_node,
+            "leased_bound_cpus": job.lease.cpus,
+            "invalid_cores": invalid,
+            "mask_change": {
+                key: change.get(key)
+                for key in ("eligible_counts", "became_eligible", "became_ineligible")
+            },
+            "next_action": "abort_launch -> kill/reap child -> release lease "
+                           "-> requeue same job -> redispatch by current mask",
+        }
 
     async def _startup_gate_cancelled(self, job: Job) -> bool:
         """Check cancellation at the post-bind / pre-GO checkpoint and during
         the optional configurable startup delay."""
         if job.cancel_event.is_set():
             return True
-        delay = settings.startup_gate_delay_seconds
+        if self._gate_delay_override is not None:
+            delay = max(0.0, self._gate_delay_override)
+        else:
+            delay = settings.startup_gate_delay_seconds
         if delay <= 0:
             return False
         loop = asyncio.get_running_loop()
@@ -530,7 +698,8 @@ class JobManager:
         except Exception:  # noqa: BLE001
             logger.debug("send_signal(%s) failed for pid %s", sig, proc.pid)
 
-    async def _reap_and_release(self, job: Job) -> None:
+    async def _reap_and_release(self, job: Job,
+                                defer_settlement: bool = False) -> None:
         proc = job.proc
         if proc is not None:
             if proc.returncode is None:
@@ -569,6 +738,10 @@ class JobManager:
         # already set their terminal state inside _execute_job; cancellation
         # paths arrive here still active and are settled exactly now.
         if job.state not in TERMINAL_STATES:
+            if defer_settlement and not job.cancel_requested:
+                # Mask-revoked attempt: _run_job will transition this same job
+                # back to "queued" and re-dispatch it; do not mark it failed.
+                return
             if job.cancel_requested:
                 job.state = "cancelled"
                 job.failure_reason = job.failure_reason or (
